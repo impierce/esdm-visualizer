@@ -1,6 +1,8 @@
 import {
 	readDomainModel,
 	findDomainStoryDocs,
+	getBoundedContextOptions,
+	getDomainName,
 	extractFields,
 	extractInvariants,
 	type EsdmDocument
@@ -19,14 +21,6 @@ function isInBoundedContext(
 	return doc.scope?.boundedContext === boundedContext;
 }
 
-function getBoundedContextOptions(allDocs: EsdmDocument[]) {
-	const boundedContexts = allDocs.flatMap((doc) =>
-		doc.kind === 'aggregate' && doc.scope?.boundedContext ? [doc.scope.boundedContext] : []
-	);
-
-	return [...new Set(boundedContexts)].sort((left, right) => left.localeCompare(right));
-}
-
 function getBoundedContextDisplayNames(
 	allDocs: EsdmDocument[],
 	names: string[]
@@ -40,13 +34,6 @@ function getBoundedContextDisplayNames(
 		result[name] = displayName ?? name;
 	}
 	return result;
-}
-
-function getDomainName(allDocs: EsdmDocument[], boundedContext: string): string {
-	const bcDoc = allDocs.find(
-		(doc) => doc.kind === 'bounded-context' && doc.name === boundedContext
-	);
-	return bcDoc?.scope?.domain ?? '';
 }
 
 function getDomainDisplayName(allDocs: EsdmDocument[], domainName: string): string {

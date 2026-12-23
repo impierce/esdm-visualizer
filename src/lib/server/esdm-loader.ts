@@ -155,6 +155,37 @@ export function readDomainModel(configuredPath: string | undefined): DomainModel
 	}
 }
 
+// A strategic bounded context can exist before any aggregates are modeled.
+export function getBoundedContextOptions(documents: EsdmDocument[]): string[] {
+	const names = documents.flatMap((doc) => {
+		if (doc.kind === 'bounded-context') return [doc.name];
+		if (doc.kind === 'aggregate' && doc.scope?.boundedContext) return [doc.scope.boundedContext];
+		return [];
+	});
+	return [...new Set(names)].sort((left, right) => left.localeCompare(right));
+}
+
+export function getDomainName(documents: EsdmDocument[], boundedContext: string): string {
+	if (boundedContext) {
+		const declaration = documents.find(
+			(doc) => doc.kind === 'bounded-context' && doc.name === boundedContext
+		);
+		return (
+			declaration?.scope?.domain ??
+			documents.find((doc) => doc.scope?.boundedContext === boundedContext)?.scope?.domain ??
+			''
+		);
+	}
+
+	// Story-only projects need no bounded context. Do not silently choose between domains.
+	const domains = new Set(
+		documents.flatMap((doc) =>
+			doc.kind === 'domain' ? [doc.name] : doc.scope?.domain ? [doc.scope.domain] : []
+		)
+	);
+	return domains.size === 1 ? ([...domains][0] ?? '') : '';
+}
+
 export function findDomainStoryDocs(documents: EsdmDocument[], domain: string): EsdmDocument[] {
 	return documents.filter(
 		(doc) =>
